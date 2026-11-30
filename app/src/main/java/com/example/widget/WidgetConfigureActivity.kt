@@ -261,9 +261,6 @@ class WidgetConfigureActivity : ComponentActivity() {
         val providerClassName = info?.provider?.className ?: ""
 
         when {
-            providerClassName.contains("CountdownWidget5x1Provider") -> {
-                CountdownWidget5x1Provider.updateSingleWidgetAsync(this, appWidgetManager, appWidgetId)
-            }
             providerClassName.contains("CountdownWidget3x1Provider") -> {
                 CountdownWidget3x1Provider.updateSingleWidgetAsync(this, appWidgetManager, appWidgetId)
             }
@@ -357,7 +354,7 @@ fun WidgetTimerCard(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "${breakdown.formattedTargetDate} • ${breakdown.timeZoneDisplayName}",
+                    text = breakdown.formattedTargetDate,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -126,7 +126,7 @@ class CountdownWidget3x1Provider : AppWidgetProvider() {
                         // Target date & time string
                         views.setTextViewText(
                             R.id.widget_3x1_target_date,
-                            "${breakdown.formattedTargetDate} • ${breakdown.timeZoneDisplayName}"
+                            breakdown.formattedTargetDate
                         )
 
                         if (breakdown.isPast) {

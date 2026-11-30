@@ -71,12 +71,6 @@ class CountdownAppWidgetProvider : AppWidgetProvider() {
                 CountdownWidget3x1Provider.updateSingleWidgetAsync(context, appWidgetManager, widgetId)
             }
 
-            // Refresh 5x1 wide widgets
-            val ids5x1 = appWidgetManager.getAppWidgetIds(ComponentName(context, CountdownWidget5x1Provider::class.java))
-            for (widgetId in ids5x1) {
-                CountdownWidget5x1Provider.updateSingleWidgetAsync(context, appWidgetManager, widgetId)
-            }
-
             // Refresh 2x2 square widgets
             val ids2x2 = appWidgetManager.getAppWidgetIds(ComponentName(context, CountdownWidget2x2Provider::class.java))
             for (widgetId in ids2x2) {
@@ -97,9 +91,8 @@ class CountdownAppWidgetProvider : AppWidgetProvider() {
         super.onDisabled(context)
         val appWidgetManager = AppWidgetManager.getInstance(context)
         val ids3x1 = appWidgetManager.getAppWidgetIds(ComponentName(context, CountdownWidget3x1Provider::class.java))
-        val ids5x1 = appWidgetManager.getAppWidgetIds(ComponentName(context, CountdownWidget5x1Provider::class.java))
         val ids2x2 = appWidgetManager.getAppWidgetIds(ComponentName(context, CountdownWidget2x2Provider::class.java))
-        if (ids3x1.isEmpty() && ids5x1.isEmpty() && ids2x2.isEmpty()) {
+        if (ids3x1.isEmpty() && ids2x2.isEmpty()) {
             cancelMinuteTick(context)
         }
     }
@@ -168,7 +161,7 @@ class CountdownAppWidgetProvider : AppWidgetProvider() {
                         // Target date & time string
                         views.setTextViewText(
                             R.id.widget_target_date,
-                            "${breakdown.formattedTargetDate} • ${breakdown.timeZoneDisplayName}"
+                            breakdown.formattedTargetDate
                         )
 
                         if (breakdown.isPast) {
@@ -375,11 +368,6 @@ class CountdownAppWidgetProvider : AppWidgetProvider() {
                 action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
             }
             context.sendBroadcast(intent3x1)
-
-            val intent5x1 = Intent(context, CountdownWidget5x1Provider::class.java).apply {
-                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-            }
-            context.sendBroadcast(intent5x1)
 
             val intent2x2 = Intent(context, CountdownWidget2x2Provider::class.java).apply {
                 action = AppWidgetManager.ACTION_APPWIDGET_UPDATE

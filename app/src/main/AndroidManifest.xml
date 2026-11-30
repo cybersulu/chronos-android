@@ -69,19 +69,6 @@
                 android:resource="@xml/countdown_widget_3x1_info" />
         </receiver>
 
-        <!-- Home & Lock Screen App Widget Provider (5x1 Wide) -->
-        <receiver
-            android:name=".widget.CountdownWidget5x1Provider"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.example.ACTION_UPDATE_WIDGET_TICK" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/countdown_widget_5x1_info" />
-        </receiver>
-
         <!-- Home & Lock Screen Square App Widget Provider (2x2 Square) -->
         <receiver
             android:name=".widget.CountdownWidget2x2Provider"

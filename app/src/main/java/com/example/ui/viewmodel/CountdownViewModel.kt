@@ -215,7 +215,7 @@ class CountdownViewModel(application: Application) : AndroidViewModel(applicatio
                 NotificationScheduler.cancelAlert(context, savedId)
             }
 
-            // Immediately notify all AppWidgets (4x1, 3x1, 5x1)
+            // Immediately notify all AppWidgets (4x1, 3x1, 2x2)
             CountdownAppWidgetProvider.triggerUpdate(context)
         }
     }
