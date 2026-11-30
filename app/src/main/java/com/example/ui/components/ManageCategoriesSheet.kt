@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -100,11 +101,12 @@ fun ManageCategoriesSheet(
                 }
             }
 
-            // Category List
+            // Category List (adapts to short landscape viewports without clipping bottom button)
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(340.dp),
+                    .weight(1f, fill = false)
+                    .heightIn(max = 360.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(categories, key = { it.id }) { cat ->

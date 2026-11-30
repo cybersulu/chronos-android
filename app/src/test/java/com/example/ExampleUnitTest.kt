@@ -1,6 +1,8 @@
 package com.example
 
+import androidx.compose.ui.unit.dp
 import com.example.model.CountdownBreakdown
+import com.example.ui.layout.AdaptiveLayoutInfo
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.ZonedDateTime
@@ -26,5 +28,34 @@ class ExampleUnitTest {
 
     assertTrue(breakdown12.formattedTargetTime.contains("PM") || breakdown12.formattedTargetTime.contains("pm"))
     assertEquals("15:30", breakdown24.formattedTargetTime)
+  }
+
+  @Test
+  fun `test adaptive layout breakpoints for portrait landscape foldable and tablet`() {
+    // Portrait phone / folded outer screen
+    val portrait = AdaptiveLayoutInfo(maxWidth = 412.dp, maxHeight = 915.dp)
+    assertEquals(1, portrait.gridColumnCount)
+    assertFalse(portrait.useTwoPaneLayout)
+    assertFalse(portrait.isLandscapeShort)
+
+    // Landscape phone (wide, compact height)
+    val landscapePhone = AdaptiveLayoutInfo(maxWidth = 844.dp, maxHeight = 390.dp)
+    assertEquals(2, landscapePhone.gridColumnCount)
+    assertTrue(landscapePhone.useTwoPaneLayout)
+    assertTrue(landscapePhone.isLandscapeShort)
+    assertTrue(landscapePhone.isCompactHeight)
+
+    // Unfolded foldable inner screen (e.g. Pixel Fold / Galaxy Z Fold)
+    val unfoldedFoldable = AdaptiveLayoutInfo(maxWidth = 740.dp, maxHeight = 720.dp)
+    assertEquals(2, unfoldedFoldable.gridColumnCount)
+    assertTrue(unfoldedFoldable.useTwoPaneLayout)
+    assertTrue(unfoldedFoldable.isUnfoldedFoldableOrTablet)
+    assertFalse(unfoldedFoldable.isLandscapeShort)
+
+    // Large tablet in landscape
+    val largeTablet = AdaptiveLayoutInfo(maxWidth = 1280.dp, maxHeight = 800.dp)
+    assertEquals(3, largeTablet.gridColumnCount)
+    assertTrue(largeTablet.useTwoPaneLayout)
+    assertTrue(largeTablet.isUnfoldedFoldableOrTablet)
   }
 }

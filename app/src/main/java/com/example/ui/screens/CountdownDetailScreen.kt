@@ -2,27 +2,31 @@ package com.example.ui.screens
 
 import android.content.Context
 import android.content.Intent
-import android.text.format.DateFormat
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -55,11 +59,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.CountdownEntity
@@ -67,11 +71,11 @@ import com.example.model.CountdownBreakdown
 import com.example.model.CountdownCategories
 import com.example.ui.components.ConfettiCelebrationOverlay
 import com.example.ui.components.FullCountdownGrid
-import com.example.ui.theme.TimerColorPalette
+import com.example.ui.layout.AdaptiveLayoutInfo
+import com.example.ui.layout.safeAreaWindowInsets
 import com.example.ui.viewmodel.CountdownViewModel
 import java.time.Instant
 import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -91,6 +95,7 @@ fun CountdownDetailScreen(
     val allTimers by viewModel.allTimers.collectAsState()
     val timer = allTimers.find { it.id == timerId }
     val tickerTime by viewModel.currentTickerTime.collectAsState()
+    val safeInsets = safeAreaWindowInsets()
 
     var showConfetti by remember { mutableStateOf(false) }
 
@@ -156,9 +161,25 @@ fun CountdownDetailScreen(
         DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
     }
 
+    fun shareCountdown() {
+        val shareText = "⏳ Counting down to '${timer.title}'!\n" +
+                "Remaining: ${breakdown.years}y ${breakdown.months}m ${breakdown.days}d " +
+                "${breakdown.hours}h ${breakdown.minutes}m ${breakdown.seconds}s.\n" +
+                "Date: ${breakdown.formattedTargetDate} (${breakdown.timeZoneDisplayName})\n" +
+                "Tracked with Chronos"
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Countdown: ${timer.title}")
+            putExtra(Intent.EXTRA_TEXT, shareText)
+        }
+        context.startActivity(Intent.createChooser(intent, "Share Countdown"))
+    }
+
     Scaffold(
+        contentWindowInsets = safeInsets,
         topBar = {
             TopAppBar(
+                windowInsets = safeInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = {
                     Text(
                         text = "Event Overview",
@@ -202,302 +223,468 @@ fun CountdownDetailScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // Header Category & Status pill
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            val layout = AdaptiveLayoutInfo(maxWidth, maxHeight)
+
+            if (layout.useTwoPaneLayout) {
+                // Balanced 2-pane side-by-side layout for landscape phones & unfolded foldables
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.TopCenter
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(accentColor.copy(alpha = 0.2f))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .fillMaxSize()
+                            .widthIn(max = 1120.dp)
+                            .padding(
+                                horizontal = layout.contentHorizontalPadding,
+                                vertical = if (layout.isCompactHeight) 8.dp else 16.dp
+                            ),
+                        horizontalArrangement = Arrangement.spacedBy(layout.paneGutter)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        // Left Pane: Event Identity & Hero Live Countdown Grid
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = if (layout.isCompactHeight) {
+                                Arrangement.Top
+                            } else {
+                                Arrangement.Center
+                            }
                         ) {
-                            Icon(
-                                imageVector = CountdownCategories.getIconForCategory(timer.category),
-                                contentDescription = null,
-                                tint = accentColor,
-                                modifier = Modifier.size(16.dp)
+                            DetailHeroSection(
+                                timer = timer,
+                                breakdown = breakdown,
+                                accentColor = accentColor,
+                                isCompactHeight = layout.isCompactHeight
                             )
-                            Text(
-                                text = timer.category.uppercase(),
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.sp
-                                ),
-                                color = accentColor
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+
+                        // Right Pane: Time Zone Sync, Notes, Alert Schedule, & Actions
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(
+                                if (layout.isCompactHeight) 12.dp else 16.dp
                             )
+                        ) {
+                            DetailInfoCards(
+                                timer = timer,
+                                breakdown = breakdown,
+                                accentColor = accentColor,
+                                targetTimeFormatted = targetZdt.format(timeFormatter),
+                                localTimeFormatted = localZdt.format(timeFormatter)
+                            )
+
+                            DetailActionButtons(
+                                accentColor = accentColor,
+                                sideBySide = true,
+                                onCelebrate = {
+                                    showConfetti = true
+                                    triggerVibration()
+                                },
+                                onShare = { shareCountdown() }
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
                         }
                     }
+                }
+            } else {
+                // Single-column layout for portrait phones & folded cover screens
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    DetailHeroSection(
+                        timer = timer,
+                        breakdown = breakdown,
+                        accentColor = accentColor,
+                        isCompactHeight = false
+                    )
 
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (breakdown.isPast) MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
-                                else MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
-                            )
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text(
-                            text = if (breakdown.isPast) "ARRIVED / ELAPSED" else "ACTIVE COUNTDOWN",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 0.8.sp
-                            ),
-                            color = if (breakdown.isPast) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
+                        DetailInfoCards(
+                            timer = timer,
+                            breakdown = breakdown,
+                            accentColor = accentColor,
+                            targetTimeFormatted = targetZdt.format(timeFormatter),
+                            localTimeFormatted = localZdt.format(timeFormatter)
                         )
                     }
-                }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
 
-                // Event Title
-                Text(
-                    text = timer.title,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Black,
-                        fontSize = 28.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Formatted Target Date String
-                Text(
-                    text = breakdown.formattedTargetDate,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Hero Full Countdown Grid (Large display)
-                FullCountdownGrid(
-                    breakdown = breakdown,
-                    accentColor = accentColor,
-                    isLarge = true
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Time Zone & Multi-Location Section
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 2.dp,
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                    DetailActionButtons(
+                        accentColor = accentColor,
+                        sideBySide = false,
+                        onCelebrate = {
+                            showConfetti = true
+                            triggerVibration()
+                        },
+                        onShare = { shareCountdown() }
                     )
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Public,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = "Time Zone Synchronization",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
 
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // Target zone time
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Event Timezone:",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "${targetZdt.format(timeFormatter)} [${breakdown.timeZoneDisplayName}]",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        // Local device time
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Your Local Time:",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "${localZdt.format(timeFormatter)} [${ZoneId.systemDefault().id.substringAfterLast('/')}]",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(40.dp))
                 }
-
-                // Notes Card (if present)
-                if (timer.notes.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                text = "Notes",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = timer.notes,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
-                // Alert Notifications Card
-                Spacer(modifier = Modifier.height(16.dp))
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Notifications,
-                                contentDescription = null,
-                                tint = if (timer.notifyOnFinish) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Alert Notifications",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        val alerts = timer.getAlertMinutes()
-                        if (timer.notifyOnFinish && alerts.isNotEmpty()) {
-                            Text(
-                                text = alerts.joinToString(" • ") { CountdownEntity.formatAlertOffsetLabel(it) },
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        } else {
-                            Text(
-                                text = "No alert notifications scheduled",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Action Button: Celebrate
-                Button(
-                    onClick = {
-                        showConfetti = true
-                        triggerVibration()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("button_celebrate"),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = accentColor,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Celebration,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Celebrate", fontWeight = FontWeight.Bold)
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Share Button
-                OutlinedButton(
-                    onClick = {
-                        val shareText = "⏳ Counting down to '${timer.title}'!\n" +
-                                "Remaining: ${breakdown.years}y ${breakdown.months}m ${breakdown.days}d " +
-                                "${breakdown.hours}h ${breakdown.minutes}m ${breakdown.seconds}s.\n" +
-                                "Date: ${breakdown.formattedTargetDate} (${breakdown.timeZoneDisplayName})\n" +
-                                "Tracked with Chronos"
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "Countdown: ${timer.title}")
-                            putExtra(Intent.EXTRA_TEXT, shareText)
-                        }
-                        context.startActivity(Intent.createChooser(intent, "Share Countdown"))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Share Countdown")
-                }
-
-                Spacer(modifier = Modifier.height(40.dp))
             }
 
             // Confetti overlay on celebration
             if (showConfetti) {
                 ConfettiCelebrationOverlay()
             }
+        }
+    }
+}
+
+@Composable
+private fun DetailHeroSection(
+    timer: CountdownEntity,
+    breakdown: CountdownBreakdown,
+    accentColor: Color,
+    isCompactHeight: Boolean
+) {
+    // Header Category & Status pill
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(accentColor.copy(alpha = 0.2f))
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = CountdownCategories.getIconForCategory(timer.category),
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = timer.category.uppercase(),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    ),
+                    color = accentColor
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    if (breakdown.isPast) MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
+                    else MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+                )
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = if (breakdown.isPast) "ARRIVED / ELAPSED" else "ACTIVE COUNTDOWN",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.8.sp
+                ),
+                color = if (breakdown.isPast) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
+            )
+        }
+    }
+
+    Spacer(modifier = Modifier.height(if (isCompactHeight) 10.dp else 16.dp))
+
+    // Event Title
+    Text(
+        text = timer.title,
+        style = MaterialTheme.typography.headlineMedium.copy(
+            fontWeight = FontWeight.Black,
+            fontSize = if (isCompactHeight) 22.sp else 28.sp
+        ),
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center
+    )
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    // Formatted Target Date String
+    Text(
+        text = breakdown.formattedTargetDate,
+        style = MaterialTheme.typography.titleMedium.copy(
+            fontWeight = FontWeight.Medium,
+            fontSize = if (isCompactHeight) 14.sp else 16.sp
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center
+    )
+
+    Spacer(modifier = Modifier.height(if (isCompactHeight) 14.dp else 24.dp))
+
+    // Hero Full Countdown Grid (Large display, adapts height for landscape phones)
+    FullCountdownGrid(
+        breakdown = breakdown,
+        accentColor = accentColor,
+        isLarge = true,
+        isCompactLarge = isCompactHeight
+    )
+}
+
+@Composable
+private fun DetailInfoCards(
+    timer: CountdownEntity,
+    breakdown: CountdownBreakdown,
+    accentColor: Color,
+    targetTimeFormatted: String,
+    localTimeFormatted: String
+) {
+    // Time Zone & Multi-Location Section
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Public,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "Time Zone Synchronization",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Target zone time
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Event Timezone:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "$targetTimeFormatted [${breakdown.timeZoneDisplayName}]",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.End
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Local device time
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Your Local Time:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "$localTimeFormatted [${ZoneId.systemDefault().id.substringAfterLast('/')}]",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.End
+                )
+            }
+        }
+    }
+
+    // Notes Card (if present)
+    if (timer.notes.isNotBlank()) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Notes",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = timer.notes,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+
+    // Alert Notifications Card
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Notifications,
+                    contentDescription = null,
+                    tint = if (timer.notifyOnFinish) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "Alert Notifications",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            val alerts = timer.getAlertMinutes()
+            if (timer.notifyOnFinish && alerts.isNotEmpty()) {
+                Text(
+                    text = alerts.joinToString(" • ") { CountdownEntity.formatAlertOffsetLabel(it) },
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            } else {
+                Text(
+                    text = "No alert notifications scheduled",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailActionButtons(
+    accentColor: Color,
+    sideBySide: Boolean,
+    onCelebrate: () -> Unit,
+    onShare: () -> Unit
+) {
+    if (sideBySide) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Button(
+                onClick = onCelebrate,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .testTag("button_celebrate"),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor,
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Celebration,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Celebrate", fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+
+            OutlinedButton(
+                onClick = onShare,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Share", maxLines = 1)
+            }
+        }
+    } else {
+        Button(
+            onClick = onCelebrate,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("button_celebrate"),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = accentColor,
+                contentColor = Color.White
+            )
+        ) {
+            Icon(
+                imageVector = Icons.Default.Celebration,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Celebrate", fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onShare,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Share,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Share Countdown")
         }
     }
 }

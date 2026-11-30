@@ -11,18 +11,21 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,7 +38,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.notification.CountdownAlertReceiver
+import com.example.ui.layout.AdaptiveLayoutInfo
 import com.example.ui.screens.AddEditCountdownScreen
 import com.example.ui.screens.CountdownDetailScreen
 import com.example.ui.screens.CountdownListScreen
@@ -62,15 +67,45 @@ sealed interface Screen {
     data class Edit(val timerId: Long) : Screen
 }
 
+private val ScreenSaver = Saver<Screen, String>(
+    save = { screen ->
+        when (screen) {
+            Screen.Splash -> "splash"
+            Screen.List -> "list"
+            Screen.Add -> "add"
+            is Screen.Detail -> "detail:${screen.timerId}"
+            is Screen.Edit -> "edit:${screen.timerId}"
+        }
+    },
+    restore = { saved ->
+        when {
+            saved == "splash" -> Screen.Splash
+            saved == "list" -> Screen.List
+            saved == "add" -> Screen.Add
+            saved.startsWith("detail:") -> {
+                val id = saved.removePrefix("detail:").toLongOrNull()
+                if (id != null) Screen.Detail(id) else Screen.List
+            }
+            saved.startsWith("edit:") -> {
+                val id = saved.removePrefix("edit:").toLongOrNull()
+                if (id != null) Screen.Edit(id) else Screen.List
+            }
+            else -> Screen.List
+        }
+    }
+)
+
 class MainActivity : ComponentActivity() {
 
     private val viewModel: CountdownViewModel by viewModels()
+    private val deepLinkTimerId = mutableStateOf<Long?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         val initialTimerId = extractTimerId(intent)
+        deepLinkTimerId.value = initialTimerId
 
         // Ensure widgets are scheduled to tick every minute on the minute
         CountdownAppWidgetProvider.scheduleNextMinuteTick(this)
@@ -79,7 +114,9 @@ class MainActivity : ComponentActivity() {
             MyApplicationTheme {
                 MainApp(
                     viewModel = viewModel,
-                    initialTimerId = initialTimerId
+                    initialTimerId = initialTimerId,
+                    deepLinkTimerId = deepLinkTimerId.value,
+                    onConsumeDeepLink = { deepLinkTimerId.value = null }
                 )
             }
         }
@@ -88,6 +125,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        extractTimerId(intent)?.let { timerId ->
+            deepLinkTimerId.value = timerId
+        }
     }
 
     private fun extractTimerId(intent: Intent?): Long? {
@@ -103,12 +143,22 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainApp(
     viewModel: CountdownViewModel,
-    initialTimerId: Long?
+    initialTimerId: Long?,
+    deepLinkTimerId: Long? = null,
+    onConsumeDeepLink: () -> Unit = {}
 ) {
-    var currentScreen by remember {
+    // Preserve navigation state across configuration changes (landscape rotation & fold/unfold)
+    var currentScreen by rememberSaveable(stateSaver = ScreenSaver) {
         mutableStateOf<Screen>(
             if (initialTimerId != null) Screen.Detail(initialTimerId) else Screen.Splash
         )
+    }
+
+    LaunchedEffect(deepLinkTimerId) {
+        if (deepLinkTimerId != null) {
+            currentScreen = Screen.Detail(deepLinkTimerId)
+            onConsumeDeepLink()
+        }
     }
 
     // Request notification permission on Android 13+
@@ -196,58 +246,91 @@ fun StartupSplashScreen(
         onSplashFinished()
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .clickable { onSplashFinished() },
+            .clickable { onSplashFinished() }
+            .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Branded Icon Container matching the Main Screen Icon
-            Box(
-                modifier = Modifier
-                    .size(88.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.colorScheme.secondary
-                            )
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.HourglassBottom,
-                    contentDescription = "Chronos App Icon",
-                    tint = Color.White,
-                    modifier = Modifier.size(50.dp)
-                )
-            }
+        val layout = AdaptiveLayoutInfo(maxWidth, maxHeight)
 
+        if (layout.isLandscapeShort) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                SplashIconBadge()
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "CHRONOS",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 2.5.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Precision Countdown Timer",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(
-                    text = "CHRONOS",
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 2.5.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Precision Countdown Timer",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                SplashIconBadge()
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "CHRONOS",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 2.5.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Precision Countdown Timer",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SplashIconBadge() {
+    Box(
+        modifier = Modifier
+            .size(88.dp)
+            .clip(RoundedCornerShape(26.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.secondary
+                    )
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.HourglassBottom,
+            contentDescription = "Chronos App Icon",
+            tint = Color.White,
+            modifier = Modifier.size(50.dp)
+        )
     }
 }

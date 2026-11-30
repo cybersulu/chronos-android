@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AlarmAdd
@@ -29,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,8 +55,8 @@ fun CreateCustomAlertDialog(
     onDismissRequest: () -> Unit,
     onAlertCreated: (minutes: Int) -> Unit
 ) {
-    var amountText by remember { mutableStateOf("30") }
-    var selectedUnit by remember { mutableStateOf(AlertTimeUnit.MINUTES) }
+    var amountText by rememberSaveable { mutableStateOf("30") }
+    var selectedUnit by rememberSaveable { mutableStateOf(AlertTimeUnit.MINUTES) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val amountInt = amountText.toIntOrNull()
@@ -82,8 +85,9 @@ fun CreateCustomAlertDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
                     text = "Specify how long before the event countdown you would like to be alerted:",
@@ -131,7 +135,7 @@ fun CreateCustomAlertDialog(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { selectedUnit = unit },
-                                label = { Text(unit.label, fontSize = 12.sp) },
+                                label = { Text(unit.label, fontSize = 11.sp, maxLines = 1) },
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .weight(1f)

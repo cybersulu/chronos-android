@@ -12,18 +12,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -64,6 +69,8 @@ import com.example.data.AppDatabase
 import com.example.data.CountdownEntity
 import com.example.model.CountdownBreakdown
 import com.example.model.CountdownCategories
+import com.example.ui.layout.AdaptiveLayoutInfo
+import com.example.ui.layout.safeAreaWindowInsets
 import com.example.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -113,9 +120,13 @@ class WidgetConfigureActivity : ComponentActivity() {
                     isLoading = false
                 }
 
+                val safeInsets = safeAreaWindowInsets()
+
                 Scaffold(
+                    contentWindowInsets = safeInsets,
                     topBar = {
                         CenterAlignedTopAppBar(
+                            windowInsets = safeInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                             title = {
                                 Text(
                                     text = "Select Widget Timer",
@@ -140,11 +151,12 @@ class WidgetConfigureActivity : ComponentActivity() {
                         )
                     }
                 ) { innerPadding ->
-                    Box(
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
                     ) {
+                        val layout = AdaptiveLayoutInfo(maxWidth, maxHeight)
                         if (isLoading) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -197,25 +209,32 @@ class WidgetConfigureActivity : ComponentActivity() {
                             val displayTimers = if (activeTimers.isNotEmpty()) activeTimers else allTimers
                             val isShowingAll = activeTimers.isEmpty()
 
-                            LazyColumn(
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(layout.gridColumnCount),
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(16.dp),
+                                contentPadding = PaddingValues(
+                                    horizontal = layout.contentHorizontalPadding,
+                                    vertical = 16.dp
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(layout.gridHorizontalSpacing),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                item {
-                                    Text(
-                                        text = if (isShowingAll) "Available Timers" else "Active Countdowns (${displayTimers.size})",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(bottom = 4.dp)
-                                    )
-                                    Text(
-                                        text = "Tap any timer below to display it on this home screen widget.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(bottom = 8.dp)
-                                    )
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Column {
+                                        Text(
+                                            text = if (isShowingAll) "Available Timers" else "Active Countdowns (${displayTimers.size})",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(bottom = 4.dp)
+                                        )
+                                        Text(
+                                            text = "Tap any timer below to display it on this home screen widget.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(bottom = 8.dp)
+                                        )
+                                    }
                                 }
 
                                 items(displayTimers, key = { it.id }) { timer ->

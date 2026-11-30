@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,9 +36,16 @@ fun CountdownDigitBlock(
     label: String,
     accentColor: Color,
     modifier: Modifier = Modifier,
-    isLarge: Boolean = false
+    isLarge: Boolean = false,
+    isCompactLarge: Boolean = false
 ) {
-    val shape = RoundedCornerShape(if (isLarge) 16.dp else 12.dp)
+    val shape = RoundedCornerShape(
+        when {
+            isLarge && !isCompactLarge -> 16.dp
+            isLarge -> 14.dp
+            else -> 12.dp
+        }
+    )
     val formattedValue = if (value < 10 && value >= 0) "0$value" else value.toString()
 
     Column(
@@ -46,7 +54,13 @@ fun CountdownDigitBlock(
     ) {
         Box(
             modifier = Modifier
-                .widthIn(min = if (isLarge) 68.dp else 44.dp)
+                .widthIn(
+                    min = when {
+                        isLarge && !isCompactLarge -> 68.dp
+                        isLarge -> 56.dp
+                        else -> 44.dp
+                    }
+                )
                 .clip(shape)
                 .background(
                     Brush.verticalGradient(
@@ -67,8 +81,16 @@ fun CountdownDigitBlock(
                     shape = shape
                 )
                 .padding(
-                    horizontal = if (isLarge) 12.dp else 6.dp,
-                    vertical = if (isLarge) 14.dp else 8.dp
+                    horizontal = when {
+                        isLarge && !isCompactLarge -> 12.dp
+                        isLarge -> 8.dp
+                        else -> 6.dp
+                    },
+                    vertical = when {
+                        isLarge && !isCompactLarge -> 14.dp
+                        isLarge -> 9.dp
+                        else -> 8.dp
+                    }
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -82,21 +104,27 @@ fun CountdownDigitBlock(
             ) { targetText ->
                 Text(
                     text = targetText,
-                    style = if (isLarge) {
-                        MaterialTheme.typography.headlineLarge.copy(
+                    style = when {
+                        isLarge && !isCompactLarge -> MaterialTheme.typography.headlineLarge.copy(
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Black,
                             fontFamily = FontFamily.Monospace,
                             letterSpacing = 1.sp
                         )
-                    } else {
-                        MaterialTheme.typography.titleMedium.copy(
+                        isLarge -> MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Black,
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 0.6.sp
+                        )
+                        else -> MaterialTheme.typography.titleMedium.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace
                         )
                     },
                     color = accentColor,
+                    maxLines = 1,
                     textAlign = TextAlign.Center
                 )
             }
@@ -105,11 +133,16 @@ fun CountdownDigitBlock(
         Text(
             text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = if (isLarge) 11.sp else 9.sp,
+                fontSize = when {
+                    isLarge && !isCompactLarge -> 11.sp
+                    isLarge -> 10.sp
+                    else -> 9.sp
+                },
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.8.sp
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
             modifier = Modifier.padding(top = 4.dp),
             textAlign = TextAlign.Center
         )
@@ -121,11 +154,17 @@ fun FullCountdownGrid(
     breakdown: CountdownBreakdown,
     accentColor: Color,
     modifier: Modifier = Modifier,
-    isLarge: Boolean = false
+    isLarge: Boolean = false,
+    isCompactLarge: Boolean = false
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(if (isLarge) 12.dp else 8.dp)
+        verticalArrangement = Arrangement.spacedBy(
+            when {
+                isLarge && !isCompactLarge -> 12.dp
+                else -> 8.dp
+            }
+        )
     ) {
         // Row 1: Years, Months, Days
         Row(
@@ -138,6 +177,7 @@ fun FullCountdownGrid(
                 label = "Years",
                 accentColor = accentColor,
                 isLarge = isLarge,
+                isCompactLarge = isCompactLarge,
                 modifier = Modifier.weight(1f)
             )
             CountdownDigitBlock(
@@ -145,6 +185,7 @@ fun FullCountdownGrid(
                 label = "Months",
                 accentColor = accentColor,
                 isLarge = isLarge,
+                isCompactLarge = isCompactLarge,
                 modifier = Modifier.weight(1f)
             )
             CountdownDigitBlock(
@@ -152,6 +193,7 @@ fun FullCountdownGrid(
                 label = "Days",
                 accentColor = accentColor,
                 isLarge = isLarge,
+                isCompactLarge = isCompactLarge,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -167,6 +209,7 @@ fun FullCountdownGrid(
                 label = "Hours",
                 accentColor = accentColor,
                 isLarge = isLarge,
+                isCompactLarge = isCompactLarge,
                 modifier = Modifier.weight(1f)
             )
             CountdownDigitBlock(
@@ -174,6 +217,7 @@ fun FullCountdownGrid(
                 label = "Mins",
                 accentColor = accentColor,
                 isLarge = isLarge,
+                isCompactLarge = isCompactLarge,
                 modifier = Modifier.weight(1f)
             )
             CountdownDigitBlock(
@@ -181,6 +225,7 @@ fun FullCountdownGrid(
                 label = "Secs",
                 accentColor = accentColor,
                 isLarge = isLarge,
+                isCompactLarge = isCompactLarge,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -189,6 +234,7 @@ fun FullCountdownGrid(
 
 /**
  * Displays years, months, days, hours, mins, and secs all on the same single line for event cards.
+ * Adapts spacing, digit size, and label brevity automatically for narrow 2-column landscape cards.
  */
 @Composable
 fun SingleLineCountdownRow(
@@ -196,27 +242,42 @@ fun SingleLineCountdownRow(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val units = listOf(
-        Pair(breakdown.years, "Years"),
-        Pair(breakdown.months, "Months"),
-        Pair(breakdown.days, "Days"),
-        Pair(breakdown.hours, "Hours"),
-        Pair(breakdown.minutes, "Mins"),
-        Pair(breakdown.seconds, "Secs")
-    )
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        units.forEach { (value, label) ->
-            SingleLineDigitBlock(
-                value = value,
-                label = label,
-                accentColor = accentColor,
-                modifier = Modifier.weight(1f)
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val isNarrow = maxWidth < 290.dp
+        val units = if (isNarrow) {
+            listOf(
+                Pair(breakdown.years, "Yrs"),
+                Pair(breakdown.months, "Mos"),
+                Pair(breakdown.days, "Days"),
+                Pair(breakdown.hours, "Hrs"),
+                Pair(breakdown.minutes, "Min"),
+                Pair(breakdown.seconds, "Sec")
             )
+        } else {
+            listOf(
+                Pair(breakdown.years, "Years"),
+                Pair(breakdown.months, "Months"),
+                Pair(breakdown.days, "Days"),
+                Pair(breakdown.hours, "Hours"),
+                Pair(breakdown.minutes, "Mins"),
+                Pair(breakdown.seconds, "Secs")
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(if (isNarrow) 3.dp else 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            units.forEach { (value, label) ->
+                SingleLineDigitBlock(
+                    value = value,
+                    label = label,
+                    accentColor = accentColor,
+                    isNarrow = isNarrow,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -226,9 +287,10 @@ fun SingleLineDigitBlock(
     value: Long,
     label: String,
     accentColor: Color,
+    isNarrow: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(if (isNarrow) 8.dp else 10.dp)
     val formattedValue = if (value < 10 && value >= 0) "0$value" else value.toString()
 
     Column(
@@ -257,7 +319,7 @@ fun SingleLineDigitBlock(
                     ),
                     shape = shape
                 )
-                .padding(vertical = 7.dp, horizontal = 2.dp),
+                .padding(vertical = if (isNarrow) 6.dp else 7.dp, horizontal = 2.dp),
             contentAlignment = Alignment.Center
         ) {
             AnimatedContent(
@@ -271,12 +333,13 @@ fun SingleLineDigitBlock(
                 Text(
                     text = targetText,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 16.sp,
+                        fontSize = if (isNarrow) 14.sp else 16.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     ),
                     color = accentColor,
                     maxLines = 1,
+                    softWrap = false,
                     textAlign = TextAlign.Center
                 )
             }
@@ -285,12 +348,13 @@ fun SingleLineDigitBlock(
         Text(
             text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 8.5.sp,
+                fontSize = if (isNarrow) 8.sp else 8.5.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 0.2.sp
+                letterSpacing = if (isNarrow) 0.1.sp else 0.2.sp
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
+            softWrap = false,
             modifier = Modifier.padding(top = 4.dp),
             textAlign = TextAlign.Center
         )

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CountdownCategories
@@ -46,14 +48,25 @@ fun CategoryFilterBar(
     onAddCategoryClick: (() -> Unit)? = null,
     onManageCategoriesClick: (() -> Unit)? = null,
     onEditSelectedCategory: ((String) -> Unit)? = null,
+    compact: Boolean = false,
+    horizontalPadding: Dp = 16.dp,
     modifier: Modifier = Modifier
 ) {
+    // Keep at least 48.dp height for accessible touch targets even in compact landscape view
+    val pillHeight = if (compact) 48.dp else 54.dp
+    val pillCorner = if (compact) 15.dp else 18.dp
+    val pillInnerPadding = if (compact) 12.dp else 16.dp
+    val iconSize = if (compact) 19.dp else 22.dp
+    val labelFontSize = if (compact) 14.sp else 16.sp
+    val verticalPadding = if (compact) 4.dp else 10.dp
+
     LazyRow(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(vertical = verticalPadding)
             .testTag("category_filter_bar"),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = horizontalPadding),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items(categoryCounts, key = { it.name }) { item ->
@@ -70,11 +83,11 @@ fun CategoryFilterBar(
                 CountdownCategories.getIconForCategory(item.name)
             }
 
-            val pillShape = RoundedCornerShape(18.dp)
+            val pillShape = RoundedCornerShape(pillCorner)
 
             Row(
                 modifier = Modifier
-                    .height(54.dp)
+                    .height(pillHeight)
                     .clip(pillShape)
                     .background(
                         if (isSelected) categoryColor.copy(alpha = 0.22f)
@@ -86,15 +99,15 @@ fun CategoryFilterBar(
                         shape = pillShape
                     )
                     .clickable { onCategorySelected(item.name) }
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = pillInnerPadding)
                     .testTag("category_chip_${item.name.lowercase()}"),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(iconSize),
                     tint = if (isSelected) categoryColor else MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -102,7 +115,7 @@ fun CategoryFilterBar(
                     text = item.name,
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                        fontSize = 16.sp
+                        fontSize = labelFontSize
                     ),
                     color = if (isSelected) categoryColor else MaterialTheme.colorScheme.onSurface
                 )
@@ -115,13 +128,13 @@ fun CategoryFilterBar(
                             if (isSelected) categoryColor
                             else MaterialTheme.colorScheme.surfaceVariant
                         )
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 2.dp else 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = item.count.toString(),
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 13.sp,
+                            fontSize = if (compact) 12.sp else 13.sp,
                             fontWeight = FontWeight.Bold
                         ),
                         color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
@@ -151,10 +164,10 @@ fun CategoryFilterBar(
 
         if (onManageCategoriesClick != null) {
             item(key = "manage_categories_button") {
-                val pillShape = RoundedCornerShape(18.dp)
+                val pillShape = RoundedCornerShape(pillCorner)
                 Row(
                     modifier = Modifier
-                        .height(54.dp)
+                        .height(pillHeight)
                         .clip(pillShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                         .border(
@@ -163,7 +176,7 @@ fun CategoryFilterBar(
                             shape = pillShape
                         )
                         .clickable { onManageCategoriesClick() }
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = pillInnerPadding)
                         .testTag("category_chip_manage"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -172,13 +185,13 @@ fun CategoryFilterBar(
                         imageVector = Icons.Default.Tune,
                         contentDescription = "Manage",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(iconSize)
                     )
                     Text(
                         text = "Manage",
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp
+                            fontSize = labelFontSize
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -188,10 +201,10 @@ fun CategoryFilterBar(
 
         if (onAddCategoryClick != null) {
             item(key = "add_category_button") {
-                val pillShape = RoundedCornerShape(18.dp)
+                val pillShape = RoundedCornerShape(pillCorner)
                 Row(
                     modifier = Modifier
-                        .height(54.dp)
+                        .height(pillHeight)
                         .clip(pillShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                         .border(
@@ -200,7 +213,7 @@ fun CategoryFilterBar(
                             shape = pillShape
                         )
                         .clickable { onAddCategoryClick() }
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = pillInnerPadding)
                         .testTag("category_chip_add_new"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -209,13 +222,13 @@ fun CategoryFilterBar(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Add Category",
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(iconSize)
                     )
                     Text(
                         text = "New Category",
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp
+                            fontSize = labelFontSize
                         ),
                         color = MaterialTheme.colorScheme.primary
                     )
