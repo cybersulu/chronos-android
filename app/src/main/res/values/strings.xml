@@ -1,3 +1,24 @@
 <resources>
     <string name="app_name">Chronos</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_navigate_back">Back</string>
+    <string name="settings_open_content_desc">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_title">App Theme</string>
+    <string name="settings_theme_subtitle">Choose how Chronos looks across your device</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_system_desc">Follow device theme</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_light_desc">Crisp daylight palette</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_dark_desc">Deep cosmic palette</string>
+    <string name="settings_section_categories">Event Categories</string>
+    <string name="settings_manage_categories_title">Manage Event Categories</string>
+    <string name="settings_manage_categories_subtitle">Create, rename, change icons, or delete categories</string>
+    <string name="settings_create_category">New Category</string>
+    <string name="settings_open_category_sheet">View All in Sheet</string>
+    <string name="settings_section_about">Privacy &amp; Legal</string>
+    <string name="settings_privacy_policy_title">Privacy Policy</string>
+    <string name="settings_privacy_policy_url">https://chronos.cybersulu.com/privacy-policy.html</string>
+    <string name="settings_privacy_policy_error">Unable to open browser for Privacy Policy</string>
 </resources>

@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CountdownCategories
+import com.example.ui.theme.isChronosLightTheme
+import com.example.ui.theme.readableOnSurface
 
 data class CategoryCountItem(
     val name: String,
@@ -59,6 +61,7 @@ fun CategoryFilterBar(
     val iconSize = if (compact) 19.dp else 22.dp
     val labelFontSize = if (compact) 14.sp else 16.sp
     val verticalPadding = if (compact) 4.dp else 10.dp
+    val isLight = isChronosLightTheme
 
     LazyRow(
         modifier = modifier
@@ -71,10 +74,15 @@ fun CategoryFilterBar(
     ) {
         items(categoryCounts, key = { it.name }) { item ->
             val isSelected = item.name.equals(selectedCategory, ignoreCase = true)
-            val categoryColor = if (item.name == CountdownCategories.ALL) {
+            val rawCategoryColor = if (item.name == CountdownCategories.ALL) {
                 MaterialTheme.colorScheme.primary
             } else {
                 Color(CountdownCategories.getColorHexForCategory(item.name))
+            }
+            val categoryColor = if (item.name == CountdownCategories.ALL) {
+                rawCategoryColor
+            } else {
+                rawCategoryColor.readableOnSurface()
             }
 
             val icon = if (item.name == CountdownCategories.ALL) {
@@ -84,18 +92,26 @@ fun CategoryFilterBar(
             }
 
             val pillShape = RoundedCornerShape(pillCorner)
+            val unselectedBg = if (isLight) {
+                MaterialTheme.colorScheme.surface
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            }
+            val unselectedBorder = MaterialTheme.colorScheme.outline.copy(
+                alpha = if (isLight) 0.55f else 0.35f
+            )
 
             Row(
                 modifier = Modifier
                     .height(pillHeight)
                     .clip(pillShape)
                     .background(
-                        if (isSelected) categoryColor.copy(alpha = 0.22f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                        if (isSelected) categoryColor.copy(alpha = if (isLight) 0.16f else 0.22f)
+                        else unselectedBg
                     )
                     .border(
                         width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) categoryColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                        color = if (isSelected) categoryColor else unselectedBorder,
                         shape = pillShape
                     )
                     .clickable { onCategorySelected(item.name) }
@@ -169,10 +185,13 @@ fun CategoryFilterBar(
                     modifier = Modifier
                         .height(pillHeight)
                         .clip(pillShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                        .background(
+                            if (isLight) MaterialTheme.colorScheme.surface
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        )
                         .border(
                             width = 1.dp,
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = if (isLight) 0.55f else 0.35f),
                             shape = pillShape
                         )
                         .clickable { onManageCategoriesClick() }
@@ -206,10 +225,13 @@ fun CategoryFilterBar(
                     modifier = Modifier
                         .height(pillHeight)
                         .clip(pillShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                        .background(
+                            if (isLight) MaterialTheme.colorScheme.surface
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        )
                         .border(
                             width = 1.5.dp,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.75f else 0.6f),
                             shape = pillShape
                         )
                         .clickable { onAddCategoryClick() }

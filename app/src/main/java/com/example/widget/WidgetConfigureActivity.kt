@@ -6,10 +6,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +21,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,11 +74,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AppDatabase
 import com.example.data.CountdownEntity
+import com.example.model.AppThemeMode
 import com.example.model.CountdownBreakdown
 import com.example.model.CountdownCategories
 import com.example.ui.layout.AdaptiveLayoutInfo
 import com.example.ui.layout.safeAreaWindowInsets
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.readableOnSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -81,8 +90,20 @@ class WidgetConfigureActivity : ComponentActivity() {
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        val savedThemeMode = AppThemeMode.loadFromPreferences(this)
+        val transparent = android.graphics.Color.TRANSPARENT
+        when (savedThemeMode) {
+            AppThemeMode.SYSTEM -> enableEdgeToEdge()
+            AppThemeMode.LIGHT -> enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.light(transparent, transparent),
+                navigationBarStyle = SystemBarStyle.light(transparent, transparent)
+            )
+            AppThemeMode.DARK -> enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.dark(transparent),
+                navigationBarStyle = SystemBarStyle.dark(transparent)
+            )
+        }
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
 
         // Set the result to CANCELED. This will cause the widget host to cancel
         // out of the widget placement if the user presses the back button.
@@ -101,7 +122,13 @@ class WidgetConfigureActivity : ComponentActivity() {
         }
 
         setContent {
-            MyApplicationTheme {
+            val systemDark = isSystemInDarkTheme()
+            val useDarkTheme = when (savedThemeMode) {
+                AppThemeMode.SYSTEM -> systemDark
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+            MyApplicationTheme(darkTheme = useDarkTheme) {
                 var activeTimers by remember { mutableStateOf<List<CountdownEntity>>(emptyList()) }
                 var allTimers by remember { mutableStateOf<List<CountdownEntity>>(emptyList()) }
                 var isLoading by remember { mutableStateOf(true) }
@@ -151,15 +178,24 @@ class WidgetConfigureActivity : ComponentActivity() {
                         )
                     }
                 ) { innerPadding ->
+                    val layoutDirection = LocalLayoutDirection.current
+                    val bottomInset = innerPadding.calculateBottomPadding()
                     BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(innerPadding)
+                            .padding(
+                                top = innerPadding.calculateTopPadding(),
+                                start = innerPadding.calculateStartPadding(layoutDirection),
+                                end = innerPadding.calculateEndPadding(layoutDirection)
+                            )
+                            .consumeWindowInsets(innerPadding)
                     ) {
                         val layout = AdaptiveLayoutInfo(maxWidth, maxHeight)
                         if (isLoading) {
                             Box(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = bottomInset),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -173,7 +209,8 @@ class WidgetConfigureActivity : ComponentActivity() {
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(32.dp),
+                                    .padding(32.dp)
+                                    .padding(bottom = bottomInset),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
@@ -213,8 +250,10 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 columns = GridCells.Fixed(layout.gridColumnCount),
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
-                                    horizontal = layout.contentHorizontalPadding,
-                                    vertical = 16.dp
+                                    start = layout.contentHorizontalPadding,
+                                    end = layout.contentHorizontalPadding,
+                                    top = 16.dp,
+                                    bottom = 16.dp + bottomInset
                                 ),
                                 horizontalArrangement = Arrangement.spacedBy(layout.gridHorizontalSpacing),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -294,7 +333,7 @@ fun WidgetTimerCard(
 
     val accentColor = remember(timer.category) {
         Color(CountdownCategories.getColorHexForCategory(timer.category))
-    }
+    }.readableOnSurface()
 
     Card(
         modifier = Modifier
@@ -303,8 +342,9 @@ fun WidgetTimerCard(
             .testTag("widget_timer_item_${timer.id}"),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-        )
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
     ) {
         Row(
             modifier = Modifier

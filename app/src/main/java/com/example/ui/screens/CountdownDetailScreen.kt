@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,6 +77,7 @@ import com.example.ui.components.ConfettiCelebrationOverlay
 import com.example.ui.components.FullCountdownGrid
 import com.example.ui.layout.AdaptiveLayoutInfo
 import com.example.ui.layout.safeAreaWindowInsets
+import com.example.ui.theme.readableOnSurface
 import com.example.ui.viewmodel.CountdownViewModel
 import java.time.Instant
 import java.time.ZoneId
@@ -223,10 +228,17 @@ fun CountdownDetailScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
+        val layoutDirection = LocalLayoutDirection.current
+        val bottomInset = paddingValues.calculateBottomPadding()
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(
+                    top = paddingValues.calculateTopPadding(),
+                    start = paddingValues.calculateStartPadding(layoutDirection),
+                    end = paddingValues.calculateEndPadding(layoutDirection)
+                )
+                .consumeWindowInsets(paddingValues)
         ) {
             val layout = AdaptiveLayoutInfo(maxWidth, maxHeight)
 
@@ -241,8 +253,7 @@ fun CountdownDetailScreen(
                             .fillMaxSize()
                             .widthIn(max = 1120.dp)
                             .padding(
-                                horizontal = layout.contentHorizontalPadding,
-                                vertical = if (layout.isCompactHeight) 8.dp else 16.dp
+                                horizontal = layout.contentHorizontalPadding
                             ),
                         horizontalArrangement = Arrangement.spacedBy(layout.paneGutter)
                     ) {
@@ -251,7 +262,11 @@ fun CountdownDetailScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .verticalScroll(rememberScrollState()),
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    top = if (layout.isCompactHeight) 8.dp else 16.dp,
+                                    bottom = (if (layout.isCompactHeight) 8.dp else 16.dp) + bottomInset
+                                ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = if (layout.isCompactHeight) {
                                 Arrangement.Top
@@ -273,7 +288,11 @@ fun CountdownDetailScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .verticalScroll(rememberScrollState()),
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    top = if (layout.isCompactHeight) 8.dp else 16.dp,
+                                    bottom = (if (layout.isCompactHeight) 8.dp else 16.dp) + bottomInset
+                                ),
                             verticalArrangement = Arrangement.spacedBy(
                                 if (layout.isCompactHeight) 12.dp else 16.dp
                             )
@@ -306,7 +325,12 @@ fun CountdownDetailScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(20.dp),
+                        .padding(
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = 20.dp,
+                            bottom = 20.dp + bottomInset
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     DetailHeroSection(
@@ -362,26 +386,28 @@ private fun DetailHeroSection(
     accentColor: Color,
     isCompactHeight: Boolean
 ) {
+    val displayAccent = accentColor.readableOnSurface()
+
     // Header Category & Status pill
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(accentColor.copy(alpha = 0.2f))
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = displayAccent.copy(alpha = 0.16f),
+            border = BorderStroke(1.dp, displayAccent.copy(alpha = 0.4f))
         ) {
             Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
                     imageVector = CountdownCategories.getIconForCategory(timer.category),
                     contentDescription = null,
-                    tint = accentColor,
+                    tint = displayAccent,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -390,19 +416,20 @@ private fun DetailHeroSection(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
                     ),
-                    color = accentColor
+                    color = displayAccent
                 )
             }
         }
 
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    if (breakdown.isPast) MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
-                    else MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
-                )
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+        val statusColor = if (breakdown.isPast) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.secondary
+        }
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = statusColor.copy(alpha = 0.16f),
+            border = BorderStroke(1.dp, statusColor.copy(alpha = 0.4f))
         ) {
             Text(
                 text = if (breakdown.isPast) "ARRIVED / ELAPSED" else "ACTIVE COUNTDOWN",
@@ -410,7 +437,8 @@ private fun DetailHeroSection(
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.8.sp
                 ),
-                color = if (breakdown.isPast) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
+                color = statusColor,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
         }
     }
@@ -460,15 +488,16 @@ private fun DetailInfoCards(
     targetTimeFormatted: String,
     localTimeFormatted: String
 ) {
+    val displayAccent = accentColor.readableOnSurface()
+
     // Time Zone & Multi-Location Section
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
         )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -537,8 +566,12 @@ private fun DetailInfoCards(
     if (timer.notes.isNotBlank()) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+            )
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
@@ -559,8 +592,12 @@ private fun DetailInfoCards(
     // Alert Notifications Card
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -570,7 +607,7 @@ private fun DetailInfoCards(
                 Icon(
                     imageVector = Icons.Default.Notifications,
                     contentDescription = null,
-                    tint = if (timer.notifyOnFinish) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (timer.notifyOnFinish) displayAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
@@ -605,6 +642,7 @@ private fun DetailActionButtons(
     onCelebrate: () -> Unit,
     onShare: () -> Unit
 ) {
+    val buttonAccent = accentColor.readableOnSurface()
     if (sideBySide) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -618,7 +656,7 @@ private fun DetailActionButtons(
                     .testTag("button_celebrate"),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = accentColor,
+                    containerColor = buttonAccent,
                     contentColor = Color.White
                 )
             ) {
@@ -656,7 +694,7 @@ private fun DetailActionButtons(
                 .testTag("button_celebrate"),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = accentColor,
+                containerColor = buttonAccent,
                 contentColor = Color.White
             )
         ) {

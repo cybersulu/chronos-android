@@ -8,6 +8,7 @@ import com.example.data.AppDatabase
 import com.example.data.CategoryEntity
 import com.example.data.CountdownEntity
 import com.example.data.CountdownRepository
+import com.example.model.AppThemeMode
 import com.example.model.CountdownCategories
 import com.example.model.CountdownSortOption
 import com.example.notification.NotificationScheduler
@@ -54,9 +55,17 @@ class CountdownViewModel(application: Application) : AndroidViewModel(applicatio
     private val _sortOption = MutableStateFlow(loadSavedSortOption())
     val sortOption: StateFlow<CountdownSortOption> = _sortOption.asStateFlow()
 
+    private val _themeMode = MutableStateFlow(loadSavedThemeMode())
+    val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
+
     private fun loadSavedSortOption(): CountdownSortOption {
         val savedName = prefs.getString("countdown_sort_option", null)
         return CountdownSortOption.entries.find { it.name == savedName } ?: CountdownSortOption.CUSTOM
+    }
+
+    private fun loadSavedThemeMode(): AppThemeMode {
+        val savedName = prefs.getString(AppThemeMode.KEY_APP_THEME_MODE, null)
+        return AppThemeMode.fromName(savedName)
     }
 
     // 1-second global ticker for fluid second-by-second countdown updates across all UI
@@ -137,6 +146,11 @@ class CountdownViewModel(application: Application) : AndroidViewModel(applicatio
         prefs.edit().putString("countdown_sort_option", option.name).apply()
     }
 
+    fun selectThemeMode(mode: AppThemeMode) {
+        _themeMode.value = mode
+        prefs.edit().putString(AppThemeMode.KEY_APP_THEME_MODE, mode.name).apply()
+    }
+
     fun addCategory(name: String, iconName: String, colorHex: Long) {
         viewModelScope.launch {
             CountdownCategories.registerCustomCategory(name, iconName, colorHex)
@@ -215,7 +229,7 @@ class CountdownViewModel(application: Application) : AndroidViewModel(applicatio
                 NotificationScheduler.cancelAlert(context, savedId)
             }
 
-            // Immediately notify all AppWidgets (4x1, 3x1, 2x2)
+            // Immediately notify all AppWidgets (4x1, 3x1, 2x2, 5x2)
             CountdownAppWidgetProvider.triggerUpdate(context)
         }
     }

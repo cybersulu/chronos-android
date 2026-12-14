@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,6 +54,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -73,6 +77,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -88,6 +93,8 @@ import com.example.ui.components.ManageCategoriesSheet
 import com.example.ui.components.TimeZonePickerSheet
 import com.example.ui.layout.AdaptiveLayoutInfo
 import com.example.ui.layout.safeAreaWindowInsets
+import com.example.ui.theme.isChronosLightTheme
+import com.example.ui.theme.readableOnSurface
 import com.example.ui.viewmodel.CountdownViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -250,6 +257,11 @@ fun AddEditCountdownScreen(
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    errorContainerColor = MaterialTheme.colorScheme.surface
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("input_countdown_title")
@@ -315,13 +327,14 @@ fun AddEditCountdownScreen(
                 }
             }
 
+            val isLight = isChronosLightTheme
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 allDisplayCategories.forEach { cat ->
                     val isSelected = selectedCategory.equals(cat.name, ignoreCase = true)
-                    val catColor = Color(cat.colorHex)
+                    val catColor = Color(cat.colorHex).readableOnSurface()
                     val buttonShape = RoundedCornerShape(14.dp)
 
                     Surface(
@@ -331,10 +344,20 @@ fun AddEditCountdownScreen(
                             .clickable { selectedCategory = cat.name }
                             .testTag("category_chip_select_${cat.name.lowercase()}"),
                         shape = buttonShape,
-                        color = if (isSelected) catColor.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        color = if (isSelected) {
+                            catColor.copy(alpha = 0.16f)
+                        } else if (isLight) {
+                            MaterialTheme.colorScheme.surface
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        },
                         border = BorderStroke(
                             width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) catColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                            color = if (isSelected) {
+                                catColor
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(alpha = if (isLight) 0.5f else 0.25f)
+                            }
                         )
                     ) {
                         Row(
@@ -554,10 +577,9 @@ fun AddEditCountdownScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
             border = BorderStroke(
                 1.dp,
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
             )
         ) {
             Column(
@@ -638,12 +660,12 @@ fun AddEditCountdownScreen(
                                     }
                                     .testTag("chip_alert_notice_$minutes"),
                                 shape = buttonShape,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                                 border = BorderStroke(
                                     width = if (isSelected) 1.5.dp else 1.dp,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                                 )
                             ) {
                                 Row(
@@ -743,6 +765,10 @@ fun AddEditCountdownScreen(
             minLines = 3,
             maxLines = 5,
             shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .bringIntoViewRequester(notesBringIntoViewRequester)
@@ -785,10 +811,17 @@ fun AddEditCountdownScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
+        val layoutDirection = LocalLayoutDirection.current
+        val bottomInset = paddingValues.calculateBottomPadding()
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(
+                    top = paddingValues.calculateTopPadding(),
+                    start = paddingValues.calculateStartPadding(layoutDirection),
+                    end = paddingValues.calculateEndPadding(layoutDirection)
+                )
+                .consumeWindowInsets(paddingValues)
                 .imePadding(),
             contentAlignment = Alignment.TopCenter
         ) {
@@ -801,8 +834,10 @@ fun AddEditCountdownScreen(
                         .fillMaxSize()
                         .verticalScroll(scrollState)
                         .padding(
-                            horizontal = layout.contentHorizontalPadding,
-                            vertical = if (layout.isCompactHeight) 12.dp else 20.dp
+                            start = layout.contentHorizontalPadding,
+                            end = layout.contentHorizontalPadding,
+                            top = if (layout.isCompactHeight) 12.dp else 20.dp,
+                            bottom = (if (layout.isCompactHeight) 12.dp else 20.dp) + bottomInset
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(20.dp)
@@ -859,7 +894,12 @@ fun AddEditCountdownScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(scrollState)
-                        .padding(20.dp),
+                        .padding(
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = 20.dp,
+                            bottom = 20.dp + bottomInset
+                        ),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     titleSection()

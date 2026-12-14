@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.CategoryEntity
 import com.example.model.CountdownCategories
+import com.example.ui.theme.readableOnSurface
 
 @Composable
 fun CategoryEditDialog(
@@ -72,7 +73,7 @@ fun CategoryEditDialog(
     val defaultColorHex = CountdownCategories.getColorHexForCategory(
         categoryName.ifBlank { categoryToEdit?.name ?: "Celebration" }
     )
-    val currentColor = Color(defaultColorHex)
+    val currentColor = Color(defaultColorHex).readableOnSurface()
     val selectedIcon = CountdownCategories.getIconByName(selectedIconName)
 
     if (showDeleteConfirm && onDeleteCategory != null) {

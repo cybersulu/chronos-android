@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.CategoryEntity
 import com.example.model.CountdownCategories
+import com.example.ui.layout.safeAreaWindowInsets
+import com.example.ui.theme.readableOnSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +64,9 @@ fun ManageCategoriesSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = {
+            safeAreaWindowInsets().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        },
         modifier = Modifier.testTag("sheet_manage_categories")
     ) {
         Column(
@@ -110,7 +117,7 @@ fun ManageCategoriesSheet(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(categories, key = { it.id }) { cat ->
-                    val color = Color(cat.colorHex)
+                    val color = Color(cat.colorHex).readableOnSurface()
                     val icon = CountdownCategories.getIconByName(cat.iconName)
                     val count = categoryCounts.find { it.name.equals(cat.name, ignoreCase = true) }?.count ?: 0
 
@@ -121,10 +128,10 @@ fun ManageCategoriesSheet(
                             .clickable { onEditCategory(cat) }
                             .testTag("manage_category_item_${cat.name.lowercase()}"),
                         shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                         )
                     ) {
                         Row(

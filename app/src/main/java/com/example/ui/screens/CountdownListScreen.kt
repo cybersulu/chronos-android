@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,6 +57,7 @@ import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.SortByAlpha
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -92,6 +96,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -108,8 +113,12 @@ import com.example.ui.components.CategoryEditDialog
 import com.example.ui.components.CategoryFilterBar
 import com.example.ui.components.ManageCategoriesSheet
 import com.example.ui.components.SingleLineCountdownRow
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import com.example.ui.layout.AdaptiveLayoutInfo
 import com.example.ui.layout.safeAreaWindowInsets
+import com.example.ui.theme.isChronosLightTheme
+import com.example.ui.theme.readableOnSurface
 import com.example.ui.viewmodel.CountdownViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -125,7 +134,8 @@ fun CountdownListScreen(
     viewModel: CountdownViewModel,
     onNavigateToDetail: (Long) -> Unit,
     onNavigateToAdd: () -> Unit,
-    onNavigateToEdit: (Long) -> Unit
+    onNavigateToEdit: (Long) -> Unit,
+    onNavigateToSettings: () -> Unit = {}
 ) {
     val filteredTimers by viewModel.filteredTimers.collectAsState()
     val allTimers by viewModel.allTimers.collectAsState()
@@ -415,7 +425,7 @@ fun CountdownListScreen(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Text(
-                                        text = "CHRONOS",
+                                        text = "Chronos",
                                         style = MaterialTheme.typography.titleMedium.copy(
                                             fontWeight = FontWeight.Black,
                                             letterSpacing = 1.4.sp
@@ -431,7 +441,7 @@ fun CountdownListScreen(
                             } else {
                                 Column {
                                     Text(
-                                        text = "CHRONOS",
+                                        text = "Chronos",
                                         style = MaterialTheme.typography.titleLarge.copy(
                                             fontWeight = FontWeight.Black,
                                             letterSpacing = 1.5.sp
@@ -448,22 +458,36 @@ fun CountdownListScreen(
                         }
                     },
                     actions = {
-                        Box(modifier = Modifier.padding(end = 8.dp)) {
+                        val isLight = isChronosLightTheme
+                        val actionNeutralBg = if (isLight) {
+                            MaterialTheme.colorScheme.surface
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                        }
+                        val actionNeutralBorder = MaterialTheme.colorScheme.outline.copy(
+                            alpha = if (isLight) 0.55f else 0.3f
+                        )
+
+                        Row(
+                            modifier = Modifier.padding(end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             val isCustom = sortOption == CountdownSortOption.CUSTOM
                             Surface(
                                 onClick = { showSortSheet = true },
                                 shape = RoundedCornerShape(14.dp),
                                 color = if (isCustom) {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                                    actionNeutralBg
                                 } else {
                                     MaterialTheme.colorScheme.primaryContainer
                                 },
                                 border = BorderStroke(
                                     width = 1.dp,
                                     color = if (isCustom) {
-                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                                        actionNeutralBorder
                                     } else {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                                        MaterialTheme.colorScheme.primary.copy(alpha = if (isLight) 0.6f else 0.4f)
                                     }
                                 ),
                                 modifier = Modifier
@@ -479,7 +503,7 @@ fun CountdownListScreen(
                                         imageVector = Icons.AutoMirrored.Filled.Sort,
                                         contentDescription = "Sort countdowns",
                                         tint = if (isCustom) {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                            MaterialTheme.colorScheme.onSurface
                                         } else {
                                             MaterialTheme.colorScheme.onPrimaryContainer
                                         },
@@ -491,10 +515,32 @@ fun CountdownListScreen(
                                             fontWeight = FontWeight.Bold
                                         ),
                                         color = if (isCustom) {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                            MaterialTheme.colorScheme.onSurface
                                         } else {
                                             MaterialTheme.colorScheme.onPrimaryContainer
                                         }
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                onClick = onNavigateToSettings,
+                                shape = RoundedCornerShape(14.dp),
+                                color = actionNeutralBg,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = actionNeutralBorder
+                                ),
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("settings_button")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Settings,
+                                        contentDescription = stringResource(R.string.settings_open_content_desc),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
@@ -513,24 +559,25 @@ fun CountdownListScreen(
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.testTag("fab_add_countdown")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            horizontal = if (layout.isLandscapeShort) 14.dp else 16.dp
-                        ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(imageVector = Icons.Default.Add, contentDescription = "Add Timer")
-                        Text(text = "New Event", fontWeight = FontWeight.Bold)
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add Timer"
+                    )
                 }
             },
             containerColor = MaterialTheme.colorScheme.background
         ) { paddingValues ->
+            val layoutDirection = LocalLayoutDirection.current
+            val bottomInset = paddingValues.calculateBottomPadding()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
+                    .padding(
+                        top = paddingValues.calculateTopPadding(),
+                        start = paddingValues.calculateStartPadding(layoutDirection),
+                        end = paddingValues.calculateEndPadding(layoutDirection)
+                    )
+                    .consumeWindowInsets(paddingValues)
             ) {
                 // Category Filter Pills with distinct counters and edit/manage triggers
                 CategoryFilterBar(
@@ -647,11 +694,17 @@ fun CountdownListScreen(
                 }
 
                 if (localTimers.isEmpty()) {
-                    EmptyStateView(
-                        category = selectedCategory,
-                        isLandscapeShort = layout.isLandscapeShort,
-                        onAddNew = onNavigateToAdd
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = bottomInset)
+                    ) {
+                        EmptyStateView(
+                            category = selectedCategory,
+                            isLandscapeShort = layout.isLandscapeShort,
+                            onAddNew = onNavigateToAdd
+                        )
+                    }
                 } else {
                     val isCompactCard = columnCount > 1 && layout.maxWidth < 760.dp
 
@@ -666,7 +719,7 @@ fun CountdownListScreen(
                             start = layout.contentHorizontalPadding,
                             end = layout.contentHorizontalPadding,
                             top = if (layout.isLandscapeShort) 4.dp else 6.dp,
-                            bottom = 16.dp
+                            bottom = 88.dp + bottomInset
                         ),
                         horizontalArrangement = Arrangement.spacedBy(horizontalSpacingDp),
                         verticalArrangement = Arrangement.spacedBy(verticalSpacingDp)
@@ -823,6 +876,8 @@ fun CountdownCard(
     val breakdown = remember(timer.targetEpochMillis, timer.timeZoneId, tickerTime, is24Hour) {
         CountdownBreakdown.compute(timer.targetEpochMillis, timer.timeZoneId, is24Hour)
     }
+    val isLight = isChronosLightTheme
+    val displayAccent = accentColor.readableOnSurface()
     val cardShape = RoundedCornerShape(if (isCompactCard) 20.dp else 24.dp)
 
     Box(
@@ -838,27 +893,43 @@ fun CountdownCard(
                 }
             }
             .shadow(
-                elevation = if (isBeingDragged) 16.dp else 4.dp,
+                elevation = if (isBeingDragged) 16.dp else if (isLight) 3.dp else 4.dp,
                 shape = cardShape,
-                ambientColor = accentColor.copy(alpha = 0.4f),
-                spotColor = accentColor
+                ambientColor = if (isLight) Color.Black.copy(alpha = 0.16f) else accentColor.copy(alpha = 0.4f),
+                spotColor = if (isLight) Color.Black.copy(alpha = 0.22f) else accentColor
             )
             .clip(cardShape)
             .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                if (isLight) {
+                    Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surface,
+                            MaterialTheme.colorScheme.surface
+                        )
                     )
-                )
+                } else {
+                    Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surface,
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                        )
+                    )
+                }
             )
             .border(
-                width = 1.dp,
+                width = if (isLight) 1.25.dp else 1.dp,
                 brush = Brush.linearGradient(
-                    listOf(
-                        accentColor.copy(alpha = 0.4f),
-                        accentColor.copy(alpha = 0.1f)
-                    )
+                    if (isLight) {
+                        listOf(
+                            displayAccent.copy(alpha = 0.55f),
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)
+                        )
+                    } else {
+                        listOf(
+                            accentColor.copy(alpha = 0.4f),
+                            accentColor.copy(alpha = 0.1f)
+                        )
+                    }
                 ),
                 shape = cardShape
             )
@@ -882,7 +953,12 @@ fun CountdownCard(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(accentColor.copy(alpha = 0.16f))
+                            .background(displayAccent.copy(alpha = if (isLight) 0.14f else 0.16f))
+                            .border(
+                                width = 1.dp,
+                                color = displayAccent.copy(alpha = if (isLight) 0.35f else 0.0f),
+                                shape = RoundedCornerShape(8.dp)
+                            )
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Row(
@@ -892,13 +968,13 @@ fun CountdownCard(
                             Icon(
                                 imageVector = CountdownCategories.getIconForCategory(timer.category),
                                 contentDescription = null,
-                                tint = accentColor,
+                                tint = displayAccent,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = timer.category,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = accentColor,
+                                color = displayAccent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -917,14 +993,18 @@ fun CountdownCard(
                             .size(40.dp)
                             .clip(CircleShape)
                             .background(
-                                if (isBeingDragged) accentColor.copy(alpha = 0.16f) else Color.Transparent
+                                if (isBeingDragged) displayAccent.copy(alpha = 0.16f) else Color.Transparent
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.DragHandle,
                             contentDescription = "Drag to reorder",
-                            tint = if (isBeingDragged) accentColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            tint = if (isBeingDragged) {
+                                displayAccent
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isLight) 0.85f else 0.6f)
+                            },
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1038,6 +1118,9 @@ private fun SortOptionsSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = {
+            safeAreaWindowInsets().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        },
         modifier = Modifier.testTag("sheet_sort_options")
     ) {
         Column(
@@ -1076,16 +1159,16 @@ private fun SortOptionsSheet(
                     onClick = { closeThen { onSelectSort(option) } },
                     shape = RoundedCornerShape(14.dp),
                     color = if (isSelected) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
                     } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                     },
                     border = BorderStroke(
                         width = if (isSelected) 1.5.dp else 1.dp,
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.primary
                         } else {
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                         }
                     ),
                     modifier = Modifier
@@ -1176,7 +1259,10 @@ private fun CardOptionsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = {
+            safeAreaWindowInsets().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+        }
     ) {
         Column(
             modifier = Modifier
@@ -1245,7 +1331,8 @@ private fun CardOptionRow(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)

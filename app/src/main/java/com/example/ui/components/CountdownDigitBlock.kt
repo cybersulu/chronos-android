@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.CountdownBreakdown
+import com.example.ui.theme.isChronosLightTheme
+import com.example.ui.theme.readableOnSurface
 
 @Composable
 fun CountdownDigitBlock(
@@ -48,6 +50,9 @@ fun CountdownDigitBlock(
     )
     val formattedValue = if (value < 10 && value >= 0) "0$value" else value.toString()
 
+    val isLight = isChronosLightTheme
+    val displayAccent = accentColor.readableOnSurface()
+
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -64,19 +69,33 @@ fun CountdownDigitBlock(
                 .clip(shape)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = 0.18f),
-                            accentColor.copy(alpha = 0.06f)
-                        )
+                        colors = if (isLight) {
+                            listOf(
+                                displayAccent.copy(alpha = 0.14f),
+                                displayAccent.copy(alpha = 0.07f)
+                            )
+                        } else {
+                            listOf(
+                                accentColor.copy(alpha = 0.18f),
+                                accentColor.copy(alpha = 0.06f)
+                            )
+                        }
                     )
                 )
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = 0.45f),
-                            accentColor.copy(alpha = 0.15f)
-                        )
+                        colors = if (isLight) {
+                            listOf(
+                                displayAccent.copy(alpha = 0.50f),
+                                displayAccent.copy(alpha = 0.28f)
+                            )
+                        } else {
+                            listOf(
+                                accentColor.copy(alpha = 0.45f),
+                                accentColor.copy(alpha = 0.15f)
+                            )
+                        }
                     ),
                     shape = shape
                 )
@@ -123,7 +142,7 @@ fun CountdownDigitBlock(
                             fontFamily = FontFamily.Monospace
                         )
                     },
-                    color = accentColor,
+                    color = displayAccent,
                     maxLines = 1,
                     textAlign = TextAlign.Center
                 )
@@ -293,6 +312,9 @@ fun SingleLineDigitBlock(
     val shape = RoundedCornerShape(if (isNarrow) 8.dp else 10.dp)
     val formattedValue = if (value < 10 && value >= 0) "0$value" else value.toString()
 
+    val isLight = isChronosLightTheme
+    val displayAccent = accentColor.readableOnSurface()
+
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -303,19 +325,33 @@ fun SingleLineDigitBlock(
                 .clip(shape)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = 0.18f),
-                            accentColor.copy(alpha = 0.06f)
-                        )
+                        colors = if (isLight) {
+                            listOf(
+                                displayAccent.copy(alpha = 0.14f),
+                                displayAccent.copy(alpha = 0.07f)
+                            )
+                        } else {
+                            listOf(
+                                accentColor.copy(alpha = 0.18f),
+                                accentColor.copy(alpha = 0.06f)
+                            )
+                        }
                     )
                 )
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = 0.45f),
-                            accentColor.copy(alpha = 0.15f)
-                        )
+                        colors = if (isLight) {
+                            listOf(
+                                displayAccent.copy(alpha = 0.50f),
+                                displayAccent.copy(alpha = 0.28f)
+                            )
+                        } else {
+                            listOf(
+                                accentColor.copy(alpha = 0.45f),
+                                accentColor.copy(alpha = 0.15f)
+                            )
+                        }
                     ),
                     shape = shape
                 )
@@ -337,7 +373,7 @@ fun SingleLineDigitBlock(
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     ),
-                    color = accentColor,
+                    color = displayAccent,
                     maxLines = 1,
                     softWrap = false,
                     textAlign = TextAlign.Center

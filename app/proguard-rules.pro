@@ -23,6 +23,15 @@
 
 # Preserve enum names persisted in SharedPreferences
 -keep enum com.example.model.CountdownSortOption { *; }
+-keep enum com.example.model.AppThemeMode { *; }
+
+# Keep AndroidX EdgeToEdge entry points & backward-compatibility API shims unobfuscated,
+# and preserve surviving AndroidX class names (including R8 API-level synthetic outlines)
+# so Google Play Console static analysis recognizes official enableEdgeToEdge() usage.
+-keep class androidx.activity.EdgeToEdge** { *; }
+-keep class androidx.activity.SystemBarStyle** { *; }
+-keepnames class androidx.**
+-keeppackagenames androidx.**
 
 # Strip debug/verbose logging from release DEX
 -assumenosideeffects class android.util.Log {

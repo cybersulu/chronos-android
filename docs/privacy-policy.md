@@ -21,7 +21,7 @@ We are committed to protecting your privacy. This Privacy Policy explains how Ch
 When you create, edit, or organize countdown timers in Chronos, the information you enter is stored strictly on your device using a local SQLite database (via Android Jetpack Room) and local Android SharedPreferences:
 - **Countdown Event Details:** Event titles, target dates and times, selected time zones, categories, accent colors, display ordering, and optional notes/details you enter.
 - **Notification Preferences:** Custom reminder offsets and alert settings configured for your countdowns.
-- **Widget Configuration:** Mappings between placed home/lock screen widgets (`3×1`, `4×1`, and `2×2` widgets) and the specific countdown timer each widget displays.
+- **Widget Configuration:** Mappings between placed home/lock screen widgets (`3×1`, `4×1`, `2×2`, and `5×2` widgets) and the specific countdown timer each widget displays.
 
 **None of this information leaves your device or is transmitted to us or any third-party server.**
 
